@@ -1,0 +1,1 @@
+"""Signal-seeking robot simulation."""
