@@ -4,8 +4,9 @@ A simulated robot looks for a hidden light using one noisy sensor. It only knows
 the brightness where it is standing. The question: **when is it worth moving to
 learn more, instead of heading for the best guess?**
 
-Status: two planners search on their own. Seeking information wins when the signal is
-weak, and heading for the best guess wins when it is strong. A hybrid comes next. See [docs/PLAN.md](docs/PLAN.md) and [docs/SPEC.md](docs/SPEC.md).
+Status: 14 search strategies compared. Calculating information pays off when the sensor
+is very noisy. Elsewhere, much simpler strategies do as well or better.
+See [docs/PLAN.md](docs/PLAN.md) and [docs/SPEC.md](docs/SPEC.md).
 
 ## Run it
 
@@ -16,7 +17,9 @@ python experiments/validate_estimator.py grid 400
 python experiments/validate_estimator.py sampler 6
 python experiments/validate_estimator.py timing
 python experiments/closed_loop.py map 400      # resumable, set WORKERS=4 if memory is tight
-python viz/build_step3.py
+python experiments/step4.py controls thompson_hold5 thompson_hold20 sweep_2.5 sweep_7.5_approach
+python experiments/step4.py threshold
+python viz/build_step4.py
 ```
 
 Results go to `results/`. `experiments/pilot/` is throwaway code, kept so its
@@ -31,9 +34,9 @@ src/signal_seeker/
   estimator.py    where might the source be?
   decision.py     best estimate, and when to declare
   information.py  how much would a reading there teach us?
-  planners.py     greedy and information gain
+  planners.py     all search strategies, by name
   engine.py       runs an episode and enforces the rules
 experiments/      validation studies
 viz/              builds the visual progress pages
-docs/progress/    open step3.html in a browser to see the current state
+docs/progress/    open step4.html in a browser to see the current state
 ```

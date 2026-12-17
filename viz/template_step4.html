@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal seeker progress</title>
+<meta name="claude:search" content="Progress page for a simulated robot that searches for a hidden light with one noisy sensor. Watch six search strategies race in the same room, each with its own belief map, then compare fourteen strategies in a league table, see what happens when robots get stuck in corners, and how cautious stopping changes results.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdcdc,#3a3a3a);--field:light-dark(#f3f3f1,#222);--blue:light-dark(#257de0,#338ced);--orange:light-dark(#f47230,#e76624)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:700}h2{font-size:clamp(25px,3vw,34px);font-weight:600}h3{font-size:16px;margin:0 0 6px}
+p{margin:10px 0 0;max-width:68ch}.soft{color:var(--soft)}.small{font-size:14px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.hero{background:#141311;color:#f4f1ea;color-scheme:dark}.hero .soft{color:#b9b3a8}
+.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.maps h3{font-weight:500;font-size:15px}canvas{width:100%;aspect-ratio:1;display:block;background:#000;border-radius:4px}
+.read{display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.big{font:600 clamp(44px,6vw,72px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+#say{min-height:4.7em;font-size:17px;line-height:1.4;margin:0}
+svg{display:block;width:100%;overflow:visible}svg text{font:13px Inter,system-ui,sans-serif;fill:var(--soft)}.hero svg text{fill:#b9b3a8}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #57524a;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true],#play{background:#f4f1ea;color:#141311;border-color:#f4f1ea}
+:focus-visible{outline:3px solid #338ced;outline-offset:2px}
+input[type=range]{flex:1 1 220px;height:44px;accent-color:#e76624}label{display:flex;gap:8px;align-items:center;min-height:44px}input[type=checkbox]{width:20px;height:20px;accent-color:#e76624}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:22px}
+.flow div{background:var(--field);padding:16px}.flow code{font-size:13px;color:var(--soft)}.flow p{font-size:14.5px;line-height:1.45;margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:start}
+.alt{background:var(--field)}
+.grp{margin-top:18px}.grp:first-child{margin-top:0}.row{display:grid;grid-template-columns:132px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;min-height:30px}
+.track{position:relative;height:18px}.bar{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--blue)}.bar.bad{background:var(--orange)}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}.val{position:absolute;top:-2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin-top:14px}.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+details{margin-top:18px}summary::before{content:"▸";margin-right:8px}details[open] summary::before{content:"▾"}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+ul{padding-left:20px;margin:12px 0 0;max-width:70ch}li{margin:8px 0}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:4px;display:none;max-width:260px;z-index:9}
+@media(max-width:820px){.maps{grid-template-columns:repeat(2,minmax(0,1fr))}.read{grid-column:1/-1}.two{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}#say{min-height:3em}}
+
+.hero{--orange:#e76624;--blue:#338ced}
+.duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,3vw,40px);margin-top:20px}
+.duel h3{display:flex;align-items:center;gap:8px;font-size:18px;margin-bottom:8px}.duel h3 i{width:14px;height:14px;border-radius:50%}
+.pair{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:0}.stats dt{font-size:13px;color:#b9b3a8}.stats dd{margin:0;font:600 22px/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.rose{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:14px}.rose div{border-radius:4px;padding:6px 2px;text-align:center;font-size:13px;line-height:1.25;background:#25221e;border:2px solid transparent;font-variant-numeric:tabular-nums}.rose .sel{border-color:#fff}.rose .off{opacity:.4}
+.say{min-height:3em;margin:10px 0 0;font-size:15px;line-height:1.4}
+select{font:500 15px Inter,sans-serif;min-height:44px;font-size:16px;border-radius:6px;border:1px solid #57524a;background:#25221e;color:inherit;padding:0 10px}
+.heat{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));gap:3px;font-size:14px;align-items:center}.heat .c{aspect-ratio:1.25;display:grid;place-content:center;text-align:center;border-radius:4px;font:600 clamp(15px,2.2vw,23px)/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}.heat .c small{font:500 13px Inter,sans-serif;display:block}.heat .h{text-align:center;color:var(--soft)}
+.stack2{position:relative;display:flex;gap:2px;height:18px}.stack2 span{display:block;height:18px}
+:root{--yel:light-dark(#f2a600,#d28e05);--vio:light-dark(#6a4ce2,#9887ef);--red:light-dark(#ec4647,#eb6263)}
+@media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}.heat{grid-template-columns:38px repeat(5,minmax(0,1fr))}.heat .c small{display:none}.duel{gap:12px}.stats dd{font-size:18px}.say{min-height:5.6em}}
+
+.race{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 18px;margin-top:20px}.race h3{font-size:16px;margin:0 0 6px}.race p{margin:6px 0 0;font-size:14px;line-height:1.35;min-height:2.7em;color:#b9b3a8}
+.race .strip{height:8px;margin-top:5px;aspect-ratio:auto;border-radius:2px;background:#25221e}
+#lg td,#lg th{padding:0 3px 3px 0;border:0;text-align:center}#lg th{font-weight:500;color:var(--soft);padding-bottom:6px;vertical-align:bottom}#lg td:first-child,#lg th:first-child{text-align:left;padding-right:14px}#lg td div{min-height:38px;display:grid;place-content:center;border-radius:3px;min-width:54px}#lg .m{font-weight:600}
+@media(max-width:820px){.race{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}}
+</style></head><body>
+<section class="band hero"><div class="in">
+<h1>Six ways to find a hidden light</h1>
+<p class="soft">Same room, same start, same sensor noise. Press play to race them. The last two races show the two ways information gain gets stuck.</p>
+<div class="ctl"><label for="pick">Race</label><select id="pick"></select><button id="play">Play</button><button id="back">Back</button><button id="next">Next</button><input type="range" id="t" min="0" value="0" aria-label="Reading number"><span id="count" style="min-width:104px;font-variant-numeric:tabular-nums"></span><label><input type="checkbox" id="truth" checked>Show the real light</label></div>
+<div class="race" id="race"></div>
+<div class="key" style="color:#b9b3a8"><span><i style="background:#338ced"></i>Moving</span><span><i style="background:#f2a600"></i>Choosing to wait</span><span><i style="background:#7d766b"></i>Out of travel, can only wait</span></div>
+<p class="small soft">Maps show each robot's belief, scaled to its own brightest point, so a bright map can still mean low confidence. White line: route. Ring: best estimate. Cross: the real light. These are actual simulation runs.</p>
+</div></section>
+<section class="band"><div class="in"><h2>Calculating information pays off only when the sensor is very noisy</h2>
+<p>14 strategies, 200 shared rooms per column. Boxes show how often each one found the light, in percent.</p>
+<p>At σ = 8, information gain beats every strategy that does not use it, by 6.5 points or more. At σ = 4, <strong>a simple sweep that approaches once it has a good guess does about as well</strong>. In quiet rooms, walking to a randomly sampled guess does better, by 3.8 points on average.</p><div class="scroll" style="margin-top:18px"><table id="lg"></table></div><p class="small soft">"Guess and check" picks a random spot from the belief map, weighted by how likely it is, and walks there for up to 5 or 20 readings. Single boxes are uncertain by several points. The average weights the seven conditions equally, so it depends on which conditions were chosen. Development seeds, so the main benchmark still has to confirm this.</p></div></section>
+<section class="band alt"><div class="in two"><div><h2>Being surer before stopping helps more than any new way of moving</h2>
+<p>Robots used to declare at 90% confidence. Waiting for 99% costs <strong>under 2 extra readings</strong> on average, because once a robot passes 90% it is usually right beside the light and learning fast.</p>
+<p>Information gain succeeds 3.8 points more often at 99%, with gains in all seven conditions. Greedy gains 1.6. Wrong declarations almost disappear.</p>
+<p>It also explains part of greedy's edge in quiet rooms: at 99%, its lead shrinks from 4.2 points to 1.9. Information gain's lead in noisy rooms stays, at 14.9 points.</p>
+<p class="small soft">300 paired rooms per condition, separate from the table above. Both robots always use the same threshold.</p><div class="key"><span><i style="background:var(--orange);border-radius:50%"></i>Greedy</span><span><i style="background:var(--blue);border-radius:50%"></i>Information gain</span></div></div><svg id="thr" height="500" role="img" aria-label="Success and wrong declarations at five confidence thresholds"></svg></div></section>
+<section class="band"><div class="in two"><div><h2>Fixing the corner trap barely helps</h2>
+<p>The reviewer found that every long stall begins in a corner. Their fix, walking out diagonally, cut searches that ended with unused travel from 3.2% to 0.5%.</p>
+<p>Success rose by only half a point (0.0 to 1.1). Most rescued robots moved again and still ran out. Never waiting at all removed every stall and gained 0.2 points, which could be luck.</p>
+<p>There are two kinds of stall. In 29 of the 45 stalled searches the robot was lost, and the corner escape rescued 8 while the hybrid rescued 1. In the other 16 it <strong>already knew the spot to within 1.5 m but never walked over</strong>. There the hybrid rescued 9 and the corner escape 2. The last race above shows one.</p>
+<p><strong>Decision:</strong> test both fixes together, and drop the distant-target planner I had proposed for this. There is too little to win.</p><div class="key"><span><i style="background:var(--yel)"></i>Ran out with travel left</span><span><i style="background:var(--vio)"></i>Ran out, travel used up</span><span><i style="background:var(--red)"></i>Declared the wrong place</span></div></div><div id="corner"></div></div></section>
+<section class="band alt"><div class="in"><h2>What changed, and what comes next</h2><ul>
+<li><strong>The first hybrid is not a clear improvement.</strong> Exploring for information and then approaching beats plain information gain by 0.6 points, but the uncertainty runs from −0.9 to +2.1. It helps in quiet rooms, which is also where stopping later helps most, so the two may be the same effect.</li>
+<li><strong>Parking is greedy's real enemy.</strong> Making it move instead of sitting on its guess is worth 24.5 points. Moving at random or to the nearest spot works equally well, so it is the new position that matters, not the randomness.</li>
+<li><strong>Saved results can no longer go stale.</strong> Each batch is tied to the exact code that made it, misspelled strategy names are rejected, and progress is saved every 40 episodes.</li>
+</ul>
+<p><strong>Next:</strong> rerun the strongest strategies at 99% on fresh seeds, plus a hybrid with the corner escape built in. That shows whether the hybrid still adds anything once every robot stops more carefully. Then build the cheapest possible competitor, a lookup that picks a strategy from room size and noise, before any cleverer hybrid.</p></div></section>
+<div id="tip" role="tooltip"></div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>{
+const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i),E=D.races;
+const tip=(e,s)=>{const t=$('tip');t.textContent=s;t.style.display='block';t.style.left=Math.max(4,Math.min(e.clientX+12,innerWidth-270))+'px';t.style.top=e.clientY+14+'px'};
+document.addEventListener('pointermove',e=>{const m=e.target.closest?.('[data-tip]');m?tip(e,m.dataset.tip):$('tip').style.display='none'});
+const NM={greedy:'Greedy',greedy_parks:'Greedy, parks on its guess',greedy_nearest:'Greedy, smallest step away',info_gain:'Information gain',info_gain_no_stay:'Information gain, never waits',info_gain_wait4:'Information gain, waits 4 at most',info_gain_corner:'Information gain, leaves corners',info_gain_approach:'Hybrid: information gain, then approach',thompson_hold5:'Guess and check, 5 readings',thompson_hold20:'Guess and check, 20 readings','sweep_2.5':'Sweep only','sweep_7.5_approach':'Sweep, then approach',wander:'Wander only',wander_approach:'Wander, then approach'};
+const G=50,S=400,ramp=(v,a)=>{const n=a.length-1,i=Math.min(n-1,Math.floor(v*n)),f=v*n-i;return a[i].map((c,j)=>c+(a[i+1][j]-c)*f)},LUT=[...Array(32)].map((_,i)=>ramp(i/31,[[10,12,16],[22,58,110],[51,140,237],[160,208,255],[255,255,255]])),KC=['#338ced','#f2a600','#7d766b','#f4f1ea'];
+let k=0,t=0,timer=null;const off=document.createElement('canvas');off.width=off.height=G;const oc=off.getContext('2d');
+$('pick').innerHTML=E.map((e,i)=>`<option value="${i}">${e.label} (${e.room} m, σ = ${e.sigma})</option>`).join('');
+const len=()=>Math.max(...E[k].runs.map(r=>r.steps.length));
+const load=async r=>{if(r.px)return;const b=Uint8Array.from(atob(r.frames),c=>c.charCodeAt(0)),p=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());for(let i=G*G;i<p.length;i++)p[i]+=p[i-G*G];r.px=p;draw()};
+function draw(){const e=E[k],px=v=>v*S/e.room,py=v=>S-v*S/e.room,n=len();e.runs.forEach((r,j)=>{const i=Math.min(t,r.steps.length-1),q=r.steps[i],x=$('c'+j).getContext('2d'),end=i===r.steps.length-1;
+ if(r.px){const im=oc.createImageData(G,G);for(let y=0;y<G;y++)for(let c=0;c<G;c++){const p=LUT[r.px[i*G*G+y*G+c]],o=((G-1-y)*G+c)*4;im.data[o]=p[0];im.data[o+1]=p[1];im.data[o+2]=p[2];im.data[o+3]=255}oc.putImageData(im,0,0);x.drawImage(off,0,0,S,S)}else{x.fillStyle='#0a0c10';x.fillRect(0,0,S,S)}
+ x.lineWidth=2;x.strokeStyle='rgba(255,255,255,.7)';x.beginPath();for(let a=0;a<=i;a++)x.lineTo(px(r.steps[a][0]),py(r.steps[a][1]));x.stroke();x.lineWidth=3;x.strokeStyle='#fff';x.beginPath();x.arc(px(q[2]),py(q[3]),9,0,7);x.stroke();
+ if($('truth').checked){const a=px(e.source[0]),b=py(e.source[1]);for(const[w,c]of[[7,'#000'],[3,'#ffb37d']]){x.lineWidth=w;x.strokeStyle=c;x.beginPath();x.moveTo(a-8,b-8);x.lineTo(a+8,b+8);x.moveTo(a+8,b-8);x.lineTo(a-8,b+8);x.stroke()}}
+ x.fillStyle='#e76624';x.lineWidth=3;x.strokeStyle='#fff';x.beginPath();x.arc(px(q[0]),py(q[1]),8,0,7);x.fill();x.stroke();
+ const z=$('b'+j).getContext('2d');z.clearRect(0,0,600,8);for(let a=0;a<=i;a++){z.fillStyle=KC[r.steps[a][5]];z.fillRect(a*600/n,0,600/n+.6,8)}
+ $('p'+j).textContent=end?(r.outcome==='success'?`Found it after ${i+1} readings and ${r.travel} m.`:r.outcome==='budget_exhausted'?`Ran out of readings, ${r.error.toFixed(1)} m off.`:`Declared the wrong place, ${r.error.toFixed(2)} m off.`):`${Math.round(q[4]*100)}% confident. ${q[6][0].toUpperCase()+q[6].slice(1)}.`});
+ $('t').max=n-1;$('t').value=t;$('count').textContent=`Reading ${t+1} of ${n}`}
+const stop=()=>{clearInterval(timer);timer=null;$('play').textContent='Play'},go=i=>{t=Math.max(0,Math.min(len()-1,i));draw()};
+const pick=i=>{stop();k=i;$('race').innerHTML=E[k].runs.map((r,j)=>`<div><h3>${NM[r.planner]}</h3><canvas id="c${j}" width="${S}" height="${S}" role="img" aria-label="${NM[r.planner]}: belief map and route"></canvas><canvas class="strip" id="b${j}" width="600" height="8"></canvas><p id="p${j}"></p></div>`).join('');E[k].runs.forEach(load);go(Math.floor(Math.min(...E[k].runs.map(r=>r.steps.length))*.7))};
+$('play').onclick=()=>{if(timer)return stop();if(t===len()-1)t=0;$('play').textContent='Pause';timer=setInterval(()=>{go(t+1);if(t===len()-1)stop()},110)};
+$('back').onclick=()=>{stop();go(t-1)};$('next').onclick=()=>{stop();go(t+1)};$('t').oninput=e=>{stop();go(+e.target.value)};$('truth').onchange=draw;$('pick').onchange=e=>pick(+e.target.value);pick(0);
+const L=[...D.controls].sort((a,b)=>b.mean[0]-a.mean[0]),sg=v=>(v>0?'+':'')+v.toFixed(1);
+$('lg').innerHTML='<tr><th>Strategy</th><th>Average</th>'+D.conditions.map(c=>`<th>${c[0]} m<br>σ = ${c[1]}</th>`).join('')+'<th>Wrong</th><th>Ran out</th><th>Readings</th></tr>'+L.map(r=>`<tr><td>${NM[r.planner]}</td>${[r.mean[0],...r.success].map((v,i)=>{const g=Math.max(0,Math.min(1,(v-40)/60));return`<td><div class="${i?'':'m'}" style="background:color-mix(in srgb,var(--blue) ${Math.round(g*g*90)}%,var(--field))${g>.82?';color:#0b0b0b':''}" data-tip="${NM[r.planner]}: ${v.toFixed(1)}%${i?'':`. Against information gain: ${sg(r.vs_ig[0])} points (${sg(r.vs_ig[1])} to ${sg(r.vs_ig[2])})`}">${v.toFixed(i?0:1)}</div></td>`}).join('')}<td>${r.wrong.toFixed(1)}%</td><td>${r.timeout.toFixed(1)}%</td><td>${r.readings.toFixed(0)}</td></tr>`).join('');
+const V=['info_gain','info_gain_no_stay','info_gain_wait4','info_gain_corner'].map(p=>D.controls.find(r=>r.planner===p)),mx=Math.max(...V.map(r=>r.wrong+r.timeout));
+$('corner').innerHTML=V.map(r=>`<div class="grp"><h3>${NM[r.planner]}</h3><div class="stack2" style="height:26px" data-tip="${r.unused.toFixed(1)}% ran out with travel left, ${(r.timeout-r.unused).toFixed(1)}% ran out with travel used, ${r.wrong.toFixed(1)}% declared wrong"><span style="height:26px;width:${r.unused/mx*76}%;background:var(--yel)"></span><span style="height:26px;width:${(r.timeout-r.unused)/mx*76}%;background:var(--vio)"></span><span style="height:26px;width:${r.wrong/mx*76}%;background:var(--red)"></span><b style="font-weight:500;line-height:26px;margin-left:8px;white-space:nowrap">${(r.timeout+r.wrong).toFixed(1)}% fail</b></div></div>`).join('');
+function thr(){const v=$('thr'),W=v.clientWidth||600,w=(W-74)/2,h=165,X=[85,90,95,97.5,99];let s='';const avg=(p,q,key,i)=>{const r=D.thresholds.filter(z=>z.planner===p&&q.some(c=>c[0]===z.room&&c[1]===z.sigma));return r.reduce((a,z)=>a+z.rows[i][key],0)/r.length};
+ [['success','Success',0],['wrong','Wrong declarations',1]].forEach(([key,lab,ro])=>[['Quiet rooms (σ up to 1)',D.conditions.slice(0,3)],['Noisy rooms (σ of 4 and 8)',D.conditions.slice(3)]].forEach(([tt,q],co)=>{const x0=36+co*(w+38),y0=44+ro*232,lo=ro?0:60,hi=ro?10:100,x=i=>x0+10+i*(w-20)/4,y=u=>y0+h-(u-lo)/(hi-lo)*h;
+  s+=`<text x="${x0}" y="${y0-12}" style="fill:var(--ink);font-weight:600">${co?'Noisy':'Quiet'}: ${lab.toLowerCase()}</text>`;for(const g of ro?[0,5,10]:[60,80,100])s+=`<line x1="${x0}" x2="${x0+w}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${x0-6}" y="${y(g)+4}" text-anchor="end">${g}%</text>`;
+  s+=`<line x1="${x(1)}" x2="${x(1)}" y1="${y0}" y2="${y0+h}" stroke="var(--soft)" stroke-dasharray="3 4"/>`;X.forEach((u,i)=>{if(w>190||i%2===0)s+=`<text x="${x(i)}" y="${y0+h+18}" text-anchor="middle">${u}</text>`});
+  [['greedy','orange'],['info_gain','blue']].forEach(([p,c])=>{const z=X.map((_,i)=>avg(p,q,key,i));s+=`<polyline fill="none" stroke="var(--${c})" stroke-width="2" points="${z.map((u,i)=>x(i)+','+y(u)).join(' ')}"/>`+z.map((u,i)=>`<circle cx="${x(i)}" cy="${y(u)}" r="5" fill="var(--${c})" stroke="var(--field)" stroke-width="2" data-tip="${NM[p]} at ${X[i]}%: ${u.toFixed(1)}% ${lab.toLowerCase()}"/>`).join('')})}));
+ v.innerHTML=s+`<text x="36" y="494">Confidence needed to declare, in %. Dashed: the current 90% rule.</text>`}
+const ro=new ResizeObserver(thr);ro.observe($('thr'));
+}</script></body></html>
