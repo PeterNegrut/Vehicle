@@ -1,4 +1,7 @@
-"""Run several planners in the same world and save compact replays for the browser."""
+"""Run several planners in the same world and save compact replays for the browser.
+
+Usage: export_race.py [--threshold=0.9] [--out=races.json] label:room:sigma:seed[:planner,planner...] ...
+"""
 import base64, json, sys, zlib
 from pathlib import Path
 
@@ -15,7 +18,7 @@ GRID = 50
 RACERS = ["greedy", "info_gain", "info_gain_approach", "thompson_hold20", "sweep_7.5_approach", "wander_approach"]
 
 
-def record(sc, name, seed):
+def record(sc, name, seed, threshold=0.9):
     steps, frames = [], []
 
     def watch(state, decision):
@@ -27,20 +30,21 @@ def record(sc, name, seed):
         steps.append([*np.round(state.position, 2).tolist(), *np.round(e.location, 2).tolist(), round(e.confidence, 3), kind,
                       "" if decision is None else decision.reason])
 
-    ep = run_episode(sc, make_planner(name), seed, observer=watch)
+    ep = run_episode(sc, make_planner(name), seed, observer=watch, threshold=threshold)
     raw = np.array(frames)
     raw[1:] -= raw[:-1].copy()
     return dict(planner=name, outcome=ep.outcome, error=round(ep.error, 3), travel=ep.travel, steps=steps,
                 frames=base64.b64encode(zlib.compress(raw.tobytes(), 9)).decode())
 
 
-if __name__ == "__main__":  # label:room:sigma:seed[:planner,planner...] ...
-    out = []
-    for a in sys.argv[1:]:
+if __name__ == "__main__":
+    options = dict(a[2:].split("=") for a in sys.argv[1:] if a.startswith("--"))
+    threshold, out = float(options.get("threshold", 0.9)), []
+    for a in (a for a in sys.argv[1:] if not a.startswith("--")):
         label, room, sigma, seed, *names = a.split(":")
         sc = Scenario(room=float(room), sigma=float(sigma))
-        runs = [record(sc, n, int(seed)) for n in (names[0].split(",") if names else RACERS)]
+        runs = [record(sc, n, int(seed), threshold) for n in (names[0].split(",") if names else RACERS)]
         out.append(dict(label=label.replace("_", " "), room=sc.room, sigma=sc.sigma, seed=int(seed),
                         source=World.generate(sc, int(seed)).source.round(3).tolist(), runs=runs))
         print(label, [(r["planner"], r["outcome"][:7], len(r["steps"]), len(r["frames"]) // 1000) for r in runs], flush=True)
-    (ROOT / "results/races.json").write_text(json.dumps(out), encoding="utf-8")
+    (ROOT / "results" / options.get("out", "races.json")).write_text(json.dumps(out), encoding="utf-8")

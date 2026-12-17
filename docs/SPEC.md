@@ -52,7 +52,7 @@ that disk holds at least 90%. Cells on the edge of the disk count by the fractio
 inside it. If the budget runs out, the same location is recorded as a *forced*
 estimate and scored separately. All planners share this rule.
 
-The threshold is under review. 90% stays the reference for every result so far. Step 4a found
+Results up to Step 4a use 90%. From Step 4b on, 99% is primary. Step 4a found
 that 99% raises success for almost no extra cost. Whichever is chosen will be fixed before the
 main benchmark, with the other reported as a sensitivity check.
 

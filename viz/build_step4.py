@@ -1,11 +1,13 @@
 """Analyze results/step4 and build docs/progress/step4.html."""
-import gzip, json
+import gzip, json, sys
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-RNG = np.random.default_rng(0)
+sys.path.insert(0, str(ROOT / "experiments"))
+from stats import seed_bootstrap
+
 SEVEN = [(10, .5), (20, 1), (30, 1), (20, 4), (30, 4), (20, 8), (30, 8)]
 PLANNERS = ["greedy", "greedy_parks", "greedy_nearest", "info_gain", "info_gain_no_stay", "info_gain_wait4", "info_gain_corner", "info_gain_approach",
             "thompson_hold5", "thompson_hold20", "sweep_2.5", "sweep_7.5_approach", "wander", "wander_approach"]
@@ -20,9 +22,8 @@ def ok(eps): return np.array([e["outcome"] == "success" for e in eps]) * 100.0
 
 
 def ci(rows):
-    """Mean over conditions with a paired bootstrap inside each condition."""
-    boot = np.mean([r[RNG.integers(len(r), size=(4000, len(r)))].mean(1) for r in rows], axis=0)
-    return [round(float(v), 2) for v in (np.mean([r.mean() for r in rows]), *np.quantile(boot, [.025, .975]))]
+    """Mean over conditions, resampling whole seeds because conditions share them."""
+    return [round(v, 2) for v in seed_bootstrap(np.array(rows).T)]
 
 
 def controls():
