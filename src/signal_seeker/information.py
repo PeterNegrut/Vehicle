@@ -2,16 +2,24 @@
 import numpy as np
 
 
-def sample_cells(belief, rng: np.random.Generator, count: int = 500) -> np.ndarray:
-    """Randomized stratified draw of source cells.
+def sample_cells(belief, rng: np.random.Generator, count: int = 500, random_axis: bool = True) -> np.ndarray:
+    """Randomized stratified draw of source cells (flat indices).
 
-    Draw once per decision and reuse for every action. Evenly spaced quantiles
-    (no jitter) lock onto grid columns and favour some directions over others.
+    Draw once per decision and reuse for every action. Two details keep all
+    directions equal: jitter inside each stratum, because evenly spaced quantiles
+    lock onto grid columns, and a coin flip between walking the grid by rows or by
+    columns, because strata are precise along one axis and loose along the other.
+    Without the flip, east/west scores are noisier and win about 50% more often.
     """
-    cdf = np.cumsum(belief.weight)
+    by_column = random_axis and rng.random() < 0.5
+    cdf = np.cumsum(belief.weight.T if by_column else belief.weight)
     cdf /= cdf[-1]
     positions = (np.arange(count) + rng.random(count)) / count
-    return np.minimum(np.searchsorted(cdf, positions, side="right"), cdf.size - 1)
+    cells = np.minimum(np.searchsorted(cdf, positions, side="right"), cdf.size - 1)
+    if by_column:
+        col, row = np.divmod(cells, belief.n)
+        cells = row * belief.n + col
+    return cells
 
 
 def information_gain(belief, position, cells=None, chunk: int = 4_000_000) -> float:

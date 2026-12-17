@@ -36,7 +36,7 @@ def grid_episode(job):
         for q, z in zip(route, readings):
             belief.update(q, z)
             for e in exacts:
-                est = best_estimate(belief, exact_area=e)
+                est = best_estimate(belief, fractional_area=e)
                 tracks[e].append((est.confidence, np.hypot(*(est.location - world.source)) <= SUCCESS_RADIUS))
         out += [((cell, e), t) for e, t in tracks.items()]
     return out
@@ -58,11 +58,11 @@ def grid(pool, n):
                 first.append(int(k[0]) + 1 if len(k) else None)
                 if len(k):
                     conf.append(t[k[0], 0]); right.append(t[k[0], 1])
-            rows.append(dict(sigma=sigma, cell=key[0], exact_area=key[1], episodes=n, declared=len(conf),
+            rows.append(dict(sigma=sigma, cell=key[0], fractional_area=key[1], episodes=n, declared=len(conf),
                              claimed=float(np.mean(conf)), correct=float(np.mean(right)),
                              first_reading=first, bins=bins.tolist()))
             r = rows[-1]
-            print(f"sigma {sigma} cell {key[0]:<5} exact={key[1]!s:5} declared {r['declared']}/{n} claimed {r['claimed']:.3f} correct {r['correct']:.3f}", flush=True)
+            print(f"sigma {sigma} cell {key[0]:<5} fractional={key[1]!s:5} declared {r['declared']}/{n} claimed {r['claimed']:.3f} correct {r['correct']:.3f}", flush=True)
     return rows
 
 

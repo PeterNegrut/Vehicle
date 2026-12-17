@@ -74,7 +74,7 @@ def test_disk_kernel_has_the_right_area():
     for cell in (0.2, 0.1, 0.05):
         area = disk_kernel(cell).sum() * cell**2
         assert area == pytest.approx(np.pi * SUCCESS_RADIUS**2, rel=0.01)
-    assert disk_kernel(0.2, exact_area=False).sum() * 0.04 > 1.2 * np.pi * SUCCESS_RADIUS**2
+    assert disk_kernel(0.2, fractional_area=False).sum() * 0.04 > 1.2 * np.pi * SUCCESS_RADIUS**2
 
 
 def test_declares_on_the_heavier_of_two_peaks_not_between_them():

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .spec import Scenario, falloff
+from .spec import STEP, Scenario, falloff
 
 STREAMS = ("world", "start", "noise", "planner", "sampler")
 
@@ -32,6 +32,10 @@ class World:
         noise = stream(seed, "noise").standard_normal(scenario.reading_budget)
         return cls(source, strength, background, noise, scenario.sigma)
 
+    def signal_to_noise(self, position) -> float:
+        """Strength of the source's own light at a position, in units of sigma."""
+        return float(self.strength * falloff(*(np.asarray(position) - self.source)) / self.sigma)
+
     def mean_signal(self, x, y):
         return self.strength * falloff(x - self.source[0], y - self.source[1]) + self.background
 
@@ -39,13 +43,15 @@ class World:
         return float(self.mean_signal(*position) + self.sigma * self.noise[index])
 
 
+def start_position(scenario: Scenario, seed: int) -> np.ndarray:
+    return stream(seed, "start").uniform(0, scenario.room, 2)
+
+
 def random_route(scenario: Scenario, seed: int) -> np.ndarray:
     """One position per reading, visiting random waypoints until travel runs out.
 
     It ignores the source and the readings, so it is a fair test of the estimator.
     """
-    from .spec import STEP
-
     rng = stream(seed, "start")
     here = rng.uniform(0, scenario.room, 2)
     goal, travelled, route = rng.uniform(0, scenario.room, 2), 0.0, [here]

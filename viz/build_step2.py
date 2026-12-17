@@ -18,7 +18,7 @@ def grid():
     labels = {(0.2, False): "20 cm, original", (0.1, True): "10 cm, corrected", (0.05, True): "5 cm, corrected"}
     out = {}
     for r in load("estimator.json"):
-        key = (r["cell"], r["exact_area"])
+        key = (r["cell"], r["fractional_area"])
         if key in labels:
             n = r["declared"]; k = round((1 - r["correct"]) * n); lo, hi = wilson(k, n); claim = 1 - r["claimed"]
             out.setdefault(r["sigma"], []).append(dict(label=labels[key], n=n, wrong=100 * k / n, lo=100 * lo, hi=100 * hi, claim=100 * claim, bad=bool(lo > claim)))
