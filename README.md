@@ -8,11 +8,27 @@ Status: at a 99% declaration threshold, moving for information is as good as any
 quiet rooms and clearly best in very noisy ones. Hybrids add less than one point of success.
 See [docs/PLAN.md](docs/PLAN.md) and [docs/SPEC.md](docs/SPEC.md).
 
-## Run it
+## Try it: the sandbox
+
+```
+python -m sandbox
+```
+
+Opens a page in your browser where you drag the light and the robot, pick two strategies, and race
+them in the same room with the same sensor noise. Then replay it step by step: what each robot
+believed, why it made each move, where the two first disagreed, and what would have happened with
+a stricter or looser stopping rule. Needs only Python with NumPy and SciPy. Run it from this folder.
+
+Every result comes from the research engine in `src/`, unchanged. One run covers all five stopping
+rules, so switching between them recalculates nothing. Settings stay within the range the research
+covered: square rooms of 10 to 30 m and noise from 0.5 to 8.
+
+## Run the research
 
 ```
 pip install -e .[dev]
-pytest
+pytest                                         # includes sandbox against engine
+uv run --no-project --with playwright,pytest,numpy==2.4.4,scipy==1.15.3 pytest tests/browser   # needs Chrome
 python experiments/validate_estimator.py grid 400
 python experiments/validate_estimator.py sampler 6
 python experiments/validate_estimator.py timing
@@ -41,5 +57,6 @@ src/signal_seeker/
   engine.py       runs an episode and enforces the rules
 experiments/      validation studies
 viz/              builds the visual progress pages
+sandbox/          interactive app: server, background searches, browser page
 docs/progress/    open step4b.html in a browser to see the current state
 ```

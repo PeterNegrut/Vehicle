@@ -14,6 +14,11 @@
 
 Each step ends with an updated page in `docs/progress/`.
 
+Alongside the research: the interactive sandbox (`python -m sandbox`). Its first journey, from dragging
+the light to replaying a race, is complete and tested. Manual control, branching, obstacles and
+learned strategies wait until that has been used and reviewed. Sandbox rooms are chosen by hand, so
+they are never evidence about which strategy is better.
+
 ## Design decisions
 
 - **Benchmark records store readings, not beliefs.** Beliefs are recomputed from

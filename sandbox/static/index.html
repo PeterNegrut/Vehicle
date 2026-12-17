@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal Seeker sandbox</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head><body>
+<a class="skip" href="#results">Skip to results</a>
+<header><h1>Signal Seeker</h1><p>Two robots hunt for a hidden light with one noisy sensor.</p></header>
+<main>
+<form id="setup" aria-label="Set up the room">
+  <div class="room" id="room"><canvas id="plan" aria-hidden="true"></canvas>
+    <button type="button" class="pin light" id="light" aria-describedby="pinhelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3"/></svg></button>
+    <button type="button" class="pin robot" id="start" aria-describedby="pinhelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></button></div>
+  <p class="note" id="where"></p>
+  <p class="note" id="pinhelp">Drag the light and the robot, or select one and use the arrow keys. Shift moves further.</p>
+  <div class="field"><label for="a"><b class="chip a">A</b>First robot</label><select id="a"></select><p class="note" id="abouta"></p></div>
+  <div class="field"><label for="b"><b class="chip b">B</b>Second robot</label><select id="b"></select><p class="note" id="aboutb"></p></div>
+  <div id="go"><button type="submit" id="run" class="main">Run the race</button>
+    <div id="busy" hidden><div class="work"><span id="worklabel"></span><progress id="progress" max="1" value="0" aria-label="Simulation progress"></progress></div><button type="button" id="cancel">Cancel</button></div>
+    <p id="message" role="status"></p></div>
+  <div class="field"><label for="sigma">Sensor noise <output id="sigmaout" for="sigma"></output></label><input type="range" id="sigma" step="0.5"><p class="note" id="reach"></p></div>
+  <div class="field"><label for="size">Room size <output id="sizeout" for="size"></output></label><input type="range" id="size" step="1"></div>
+  <div class="field"><label for="strength">Light strength <output id="strengthout" for="strength"></output></label><input type="range" id="strength" step="5"><p class="note">The robots expect about 100, give or take 30.</p></div>
+  <div class="field"><label for="seed">Noise pattern</label><div class="line"><input type="number" id="seed" inputmode="numeric" step="1" required><button type="button" id="reroll">New noise</button></div><p class="note">The same number repeats the same luck. Both robots get identical noise.</p></div>
+  <div class="line"><button type="button" id="shuffle">Surprise me</button><button type="button" id="reset">Reset</button></div>
+</form>
+<section id="results" aria-label="Results" tabindex="-1">
+  <div id="empty"><h2>Drag the light somewhere difficult</h2><p>Then pick two strategies and run the race. The far corner of a noisy room is a good place to start.</p><p>You will see what each robot believed at every step, why it made each move, and where the two first disagreed.</p></div>
+  <div id="show" hidden>
+    <h2 id="verdict" aria-live="polite"></h2>
+    <p id="stale" hidden>These results are for an earlier setup. Run the race again to update them.</p>
+    <div class="bar">
+      <fieldset id="levels"><legend>Stop when this sure</legend></fieldset>
+      <div class="field"><label for="layer">Map shows</label><select id="layer"><option value="belief">Where the light probably is</option><option value="faint">Same, with faint areas lifted</option><option value="diff">Where A and B disagree</option><option value="none">Routes only</option></select></div>
+      <label class="tick"><input type="checkbox" id="truth" checked>Show the real light</label>
+    </div>
+    <div class="two" id="robots"></div>
+    <p class="note" id="key"></p>
+    <div id="player" role="group" aria-label="Playback">
+      <div class="track"><div id="marks" aria-hidden="true"></div><input type="range" id="t" min="0" value="0" step="1" aria-label="Reading"></div>
+      <div class="line"><button type="button" id="first" aria-label="Go to start">Start</button><button type="button" id="back">Back</button><button type="button" id="play" class="main">Play</button><button type="button" id="next">Next</button><button type="button" id="last" aria-label="Go to end">End</button>
+        <label class="speed" for="speed"><span>Speed</span><select id="speed"><option value="3">Slow</option><option value="10" selected>Normal</option><option value="30">Fast</option></select></label><output id="count" for="t"></output></div>
+    </div>
+    <div class="split"><p id="fork"></p><button type="button" id="jump">Go to first difference</button></div>
+    <h3>What the sensor read</h3><canvas class="chart" id="readings" role="img"></canvas>
+    <h3>How sure each robot was</h3><canvas class="chart" id="sure" role="img"></canvas>
+    <h3>If they had stopped sooner or later</h3>
+    <div class="scroll"><table id="compare"></table></div>
+    <p class="note">A search counts as a success if it stops within 0.3 m of the light. Running out of readings counts as a failure, even if the guess was good.</p>
+  </div>
+</section>
+</main>
+<noscript>The sandbox needs JavaScript.</noscript>
+<script type="module" src="/app.js"></script>
+</body></html>
