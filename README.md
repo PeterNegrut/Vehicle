@@ -31,5 +31,5 @@ src/signal_seeker/
   information.py  how much would a reading there teach us?
 experiments/      validation studies
 viz/              builds the visual progress pages
-docs/progress/    open these in a browser
+docs/progress/    open step2.html in a browser to see the current state
 ```

@@ -22,6 +22,12 @@ The robot's prior uses the same normals without the cutoff at 20. That is a smal
 deliberate mismatch (0.38% of draws). Estimator validation sets
 `min_strength=None`, which makes world and prior match exactly.
 
+### Grid resolution
+
+10 cm cells for σ ≥ 1 and 5 cm cells for σ = 0.5. In a 10 m room, 10 cm cells were
+wrong in 10.2% of declarations at σ = 0.5 while claiming 5.2%. At σ ≥ 1 the error
+rate matched the claim. Recheck in 20 and 30 m rooms before the main benchmark.
+
 ## Actions and budget
 
 - Move exactly 0.5 m in one of eight directions, or stay.

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal seeker progress</title>
+<meta name="claude:search" content="Progress page for a simulated robot that searches for a hidden light with one noisy sensor. Replay real episodes and watch the robot's belief map sharpen with each reading, then see charts of estimator accuracy, a sampling bug before and after, and planner comparisons. Dark replay panel above a light report.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdcdc,#3a3a3a);--field:light-dark(#f3f3f1,#222);--blue:light-dark(#257de0,#338ced);--orange:light-dark(#f47230,#e76624)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:700}h2{font-size:clamp(25px,3vw,34px);font-weight:600}h3{font-size:16px;margin:0 0 6px}
+p{margin:10px 0 0;max-width:68ch}.soft{color:var(--soft)}.small{font-size:14px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.hero{background:#141311;color:#f4f1ea;color-scheme:dark}.hero .soft{color:#b9b3a8}
+.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.maps h3{font-weight:500;font-size:15px}canvas{width:100%;aspect-ratio:1;display:block;background:#000;border-radius:4px}
+.read{display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.big{font:600 clamp(44px,6vw,72px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+#say{min-height:4.7em;font-size:17px;line-height:1.4;margin:0}
+svg{display:block;width:100%;overflow:visible}svg text{font:13px Inter,system-ui,sans-serif;fill:var(--soft)}.hero svg text{fill:#b9b3a8}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #57524a;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true],#play{background:#f4f1ea;color:#141311;border-color:#f4f1ea}
+:focus-visible{outline:3px solid #338ced;outline-offset:2px}
+input[type=range]{flex:1 1 220px;height:44px;accent-color:#e76624}label{display:flex;gap:8px;align-items:center;min-height:44px}input[type=checkbox]{width:20px;height:20px;accent-color:#e76624}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:22px}
+.flow div{background:var(--field);padding:16px}.flow code{font-size:13px;color:var(--soft)}.flow p{font-size:14.5px;line-height:1.45;margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:start}
+.alt{background:var(--field)}
+.grp{margin-top:18px}.grp:first-child{margin-top:0}.row{display:grid;grid-template-columns:132px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;min-height:30px}
+.track{position:relative;height:18px}.bar{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--blue)}.bar.bad{background:var(--orange)}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}.val{position:absolute;top:-2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin-top:14px}.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+details{margin-top:18px}summary::before{content:"▸";margin-right:8px}details[open] summary::before{content:"▾"}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+ul{padding-left:20px;margin:12px 0 0;max-width:70ch}li{margin:8px 0}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:4px;display:none;max-width:260px;z-index:9}
+@media(max-width:820px){.maps{grid-template-columns:repeat(2,minmax(0,1fr))}.read{grid-column:1/-1}.two{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}#say{min-height:3em}}
+</style></head><body>
+<section class="band hero"><div class="in">
+<h1>The robot can now work out where the light is</h1>
+<p class="soft">It only feels the brightness where it stands. Each reading sharpens its map of where the light could be. For now it follows a random route; choosing its own moves comes next.</p>
+<div class="ctl" id="pick" role="group" aria-label="Episode"></div>
+<div class="maps">
+<div><h3 id="lt">The real room</h3><canvas id="room" width="500" height="500" role="img" aria-label="Robot route over the true brightness of the room"></canvas></div>
+<div><h3>What the robot believes</h3><canvas id="bel" width="500" height="500" role="img" aria-label="Probability map of the light's location"></canvas></div>
+<div class="read"><div><h3>Confidence</h3><div class="big" id="conf"></div><p id="say" aria-live="off"></p></div><svg id="line" height="150" role="img" aria-label="Confidence after each reading"></svg></div>
+</div>
+<div class="ctl"><button id="play">Play</button><button id="back" aria-label="Previous reading">Back</button><button id="next" aria-label="Next reading">Next</button><input type="range" id="t" min="0" value="0" aria-label="Reading number"><label><input type="checkbox" id="truth" checked>Show the real light</label></div>
+<p class="small soft">White line: route. Ring: the robot's best estimate, drawn at the 0.3 m success radius. Cross: the real light. Room is 10 × 10 m. These are actual simulation runs.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>What was built</h2>
+<div class="flow">
+<div><h3>World</h3><code>world.py</code><p>Hides the light and adds sensor noise. The same seed always gives the same room.</p></div>
+<div><h3>Reading</h3><code>spec.py</code><p>One brightness number at the robot's position, and the rules for moves and budget.</p></div>
+<div><h3>Belief</h3><code>estimator.py</code><p>Scores every 10 cm square: how well would a light here explain all the readings?</p></div>
+<div><h3>Declare</h3><code>decision.py</code><p>Stops when a 0.3 m circle holds 90% of the belief.</p></div>
+<div><h3>Value of a move</h3><code>information.py</code><p>Predicts how much a reading somewhere else would teach the robot. Ready for the planners.</p></div>
+</div></div></section>
+
+<section class="band alt"><div class="in two"><div>
+<h2>Coarse maps made the robot overconfident</h2>
+<p>When the robot declares, it claims about a 5% chance of being wrong. With the original 20 cm squares it was wrong 12 to 18% of the time.</p>
+<p>There were two causes: the squares were too big, and the success circle was counted in whole squares, which made it 27% too large. Both are fixed.</p>
+<p><strong>Decision:</strong> use 10 cm squares for σ = 1 and up, and 5 cm at σ = 0.5, where 10 cm is still overconfident.</p>
+<p class="small soft">400 random routes per noise level in a 10 m room, with every grid replaying the same full set of readings. Larger rooms are not tested yet.</p>
+<div class="key"><span><i style="background:var(--blue)"></i>Error rate fits what it claims</span><span><i style="background:var(--orange)"></i>Wrong more often than it claims</span><span><i style="background:var(--ink);width:2px"></i>Error rate it claims</span></div>
+</div><div id="grid"></div></div></section>
+
+<section class="band"><div class="in two"><div>
+<h2>The speed shortcut was pulling the robot sideways</h2>
+<p>To decide quickly, the robot checks 500 sample locations instead of every square. The old version picked them at even intervals, which lined up with the grid's columns.</p>
+<p>In this test every direction is equally good, so the answer should be zero. The old shortcut favoured north by 37% in a 30 m room, every single time. The new one scatters at random and averages out to about zero.</p>
+<p>Single draws are still noisy here because a move teaches almost nothing in this position. Across 270 more typical situations, the new shortcut gave up 0.4% of the available information.</p>
+<div class="key"><span><i style="background:var(--orange)"></i>Old shortcut</span><span><i style="background:var(--blue);border-radius:50%"></i>New: single draws</span><span><i style="background:var(--ink);width:3px"></i>New: average</span></div>
+</div><svg id="bias" height="300" role="img" aria-label="Directional bias before and after the fix"></svg></div></section>
+
+<section class="band alt"><div class="in two"><div>
+<h2>Fixing it changed a result: exploring pays off in big rooms</h2>
+<p>Each row compares a robot that moves to learn the most (information gain) with one that heads for its best guess (greedy).</p>
+<p>In the 30 m room at σ = 2, the buggy version trailed greedy by 3.3 points. The corrected one leads by 4.3. At σ = 4 its lead is 10.8 points.</p>
+<p>Greedy still wins in the 20 m room at σ = 2, and the 10 m room is too close to call on success.</p>
+<p class="small soft">Success rate difference in percentage points, with 95% intervals. 400 paired episodes per row from throwaway pilot code, so this guides the real benchmark and does not replace it.</p>
+<div class="key"><span><i style="background:var(--blue);border-radius:50%"></i>Corrected</span><span><i style="background:var(--orange);border-radius:50%"></i>Before the fix</span></div>
+</div><div><svg id="pilot" height="400" role="img" aria-label="Success difference between information gain and greedy"></svg></div></div>
+<div class="in"><details><summary>Show the pilot numbers</summary><div class="scroll"><table id="pt"></table></div></details></div></section>
+
+<section class="band"><div class="in"><h2>What changed in the plan</h2>
+<ul>
+<li><strong>The hybrid planner is worth building.</strong> Each strategy wins somewhere. Picking the better of the two after the fact would succeed 96 to 100% of the time. That figure is flattered by luck, so treat it as a sign of room to improve, not a target.</li>
+<li><strong>The hybrid now has exact switching rules.</strong> It explores until half its belief is within 1.5 m of its best estimate, then approaches, then confirms. The thresholds are starting guesses to tune later.</li>
+<li><strong>Choosing a move is no longer the slow part.</strong> In a 30 m room, scoring moves takes 1.1 ms, while updating the map and checking whether to declare take 5.8 ms. That is the next thing to speed up.</li>
+<li><strong>Success, actual distance and penalized distance are reported separately,</strong> and the size of a meaningful win is fixed before the main benchmark.</li>
+</ul>
+<p><strong>Next:</strong> connect the planners, so the robot in the replay above chooses its own moves and you can watch two strategies side by side.</p>
+</div></section>
+<div id="tip" role="tooltip"></div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>{
+const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i),R=D.replays;
+const tip=(e,s)=>{const t=$('tip');t.textContent=s;t.style.display='block';t.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';t.style.top=e.clientY+14+'px'};
+document.addEventListener('pointermove',e=>{const m=e.target.closest?.('[data-tip]');m?tip(e,m.dataset.tip):$('tip').style.display='none'});
+const names={'two-places':'Two possible places','heavy-noise':'Heavy noise','confident-mistake':'A confident mistake'};
+let ep=0,t=0,timer=null;
+const S=500,px=v=>v*S/10,py=v=>S-v*S/10;
+const ramp=(v,a)=>{v=Math.max(0,Math.min(1,v));const n=a.length-1,i=Math.min(n-1,Math.floor(v*n)),f=v*n-i;return a[i].map((c,k)=>c+(a[i+1][k]-c)*f)};
+const warm=[[12,10,8],[92,38,14],[231,102,36],[255,196,120],[255,246,224]],cool=[[10,12,16],[22,58,110],[51,140,237],[160,208,255],[255,255,255]];
+const off=document.createElement('canvas');off.width=off.height=100;const oc=off.getContext('2d');
+const paint=(ctx,f)=>{const im=oc.createImageData(100,100);for(let r=0;r<100;r++)for(let c=0;c<100;c++){const p=f(r,c),k=((99-r)*100+c)*4;im.data[k]=p[0];im.data[k+1]=p[1];im.data[k+2]=p[2];im.data[k+3]=255}oc.putImageData(im,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,S,S)};
+const marks=(ctx,e,s)=>{ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.75)';ctx.beginPath();for(let i=0;i<=t;i++)ctx.lineTo(px(e.steps[i][0]),py(e.steps[i][1]));ctx.stroke();
+ ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(px(s[3]),py(s[4]),px(.3),0,7);ctx.stroke();
+ if($('truth').checked){const x=px(e.source[0]),y=py(e.source[1]);for(const[w,c]of[[7,'#000'],[3,'#ffb37d']]){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x-9,y-9);ctx.lineTo(x+9,y+9);ctx.moveTo(x+9,y-9);ctx.lineTo(x-9,y+9);ctx.stroke()}}
+ ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px(s[0]),py(s[1]),8,0,7);ctx.fill();ctx.stroke()};
+function draw(){const e=R[ep],s=e.steps[t],a=$('room').getContext('2d'),b=$('bel').getContext('2d'),show=$('truth').checked;
+ $('lt').textContent=show?'The real room':'What the robot has measured';
+ const sc=z=>Math.sqrt(Math.max(0,z-e.background)/e.strength);
+ if(show)paint(a,(r,c)=>{const x=(c+.5)/10-e.source[0],y=(r+.5)/10-e.source[1];return ramp(Math.sqrt(1/(x*x+y*y+1)),warm)});
+ else{a.fillStyle='#0c0a08';a.fillRect(0,0,S,S);for(let i=0;i<=t;i++){const q=e.steps[i];a.fillStyle=`rgb(${ramp(.15+.85*sc(q[2]),warm).map(Math.round)})`;a.beginPath();a.arc(px(q[0]),py(q[1]),11,0,7);a.fill()}}
+ marks(a,e,s);
+ if(e.px)paint(b,(r,c)=>ramp(e.px[t*1e4+r*100+c]/255,cool));else{b.fillStyle='#0a0c10';b.fillRect(0,0,S,S)}marks(b,e,s);
+ $('conf').textContent=Math.round(s[5]*100)+'%';
+ const n=t+1,last=t===e.steps.length-1;
+ $('say').textContent=last?(e.correct?`Declares after ${n} readings, ${e.error.toFixed(2)} m from the light. Success.`:`Declares after ${n} readings, but the light is ${e.error.toFixed(2)} m away. Wrong.`):
+  `Reading ${n}: brightness ${s[2].toFixed(1)}. `+(s[6]>2.5?`Half its belief is more than ${s[6].toFixed(1)} m from its best estimate, so it is still guessing.`:s[6]>.5?`Half its belief is now within ${s[6].toFixed(1)} m of its best estimate.`:`It has one tight area in mind and needs more proof.`);
+ $('t').max=e.steps.length-1;$('t').value=t;line()}
+function line(){const v=$('line'),W=v.clientWidth||300,H=150,e=R[ep],n=e.steps.length,x=i=>4+i*(W-12)/(n-1),y=c=>H-20-c*(H-34);
+ v.innerHTML=`<line x1="4" x2="${W-8}" y1="${y(.9)}" y2="${y(.9)}" stroke="#b9b3a8" stroke-dasharray="4 4"/><text x="4" y="${y(.9)-6}">90% needed to declare</text><line x1="4" x2="${W-8}" y1="${y(0)}" y2="${y(0)}" stroke="#57524a"/><polyline fill="none" stroke="#338ced" stroke-width="2" points="${e.steps.slice(0,t+1).map((s,i)=>x(i)+','+y(s[5])).join(' ')}"/><circle cx="${x(t)}" cy="${y(e.steps[t][5])}" r="5" fill="#338ced" stroke="#141311" stroke-width="2"/><text x="4" y="${H-4}">Reading 1</text><text x="${W-8}" y="${H-4}" text-anchor="end">${n}</text>`}
+const stop=()=>{clearInterval(timer);timer=null;$('play').textContent='Play'},go=k=>{t=Math.max(0,Math.min(R[ep].steps.length-1,k));draw()};
+$('play').onclick=()=>{if(timer)return stop();if(t===R[ep].steps.length-1)t=0;$('play').textContent='Pause';timer=setInterval(()=>{go(t+1);if(t===R[ep].steps.length-1)stop()},220)};
+$('back').onclick=()=>{stop();go(t-1)};$('next').onclick=()=>{stop();go(t+1)};$('t').oninput=e=>{stop();go(+e.target.value)};$('truth').onchange=draw;
+$('pick').innerHTML=R.map((r,i)=>`<button id="ep${i}" aria-pressed="${!i}">${names[r.name]}</button>`).join('');
+R.forEach((r,i)=>{$('ep'+i).onclick=()=>{stop();ep=i;R.forEach((_,j)=>$('ep'+j).setAttribute('aria-pressed',i===j));go(Math.floor(r.steps.length*.45))};
+ (async()=>{const b=Uint8Array.from(atob(r.frames),c=>c.charCodeAt(0));r.px=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());if(ep===i)draw()})()});
+go(Math.floor(R[0].steps.length*.45));
+
+const top=20;$('grid').innerHTML=D.grid.map(g=>`<div class="grp"><h3>Noise σ = ${g.sigma}</h3>${g.rows.map(r=>`<div class="row" data-tip="${r.label}: wrong ${r.wrong.toFixed(1)}% of ${r.n} declarations (95% interval ${r.lo.toFixed(1)} to ${r.hi.toFixed(1)}%). It claimed ${r.claim.toFixed(1)}%."><span>${r.label}</span><div class="track"><div class="bar ${r.bad?'bad':''}" style="width:${r.wrong/top*72}%"></div><div class="tick" style="left:${r.claim/top*72}%"></div><span class="val" style="left:calc(${Math.max(r.wrong,r.claim)/top*72}% + 8px)">${r.wrong.toFixed(1)}% wrong</span></div></div>`).join('')}</div>`).join('');
+
+function bias(){const v=$('bias'),W=v.clientWidth||500,x=p=>60+(p+1)*(W-76)/2,h=80;let s='';for(const p of[-1,-.5,0,.5,1])s+=`<line x1="${x(p)}" x2="${x(p)}" y1="14" y2="256" stroke="var(--line)" ${p?'':'stroke-width="2"'}/><text x="${x(p)}" y="274" text-anchor="middle">${p>0?'+':''}${p*100}%</text>`;
+ D.bias.forEach((b,i)=>{const y=50+i*h;s+=`<text x="0" y="${y+4}">${b.room} m</text>`;b.draws.forEach((d,k)=>{if(Math.abs(d)<=1)s+=`<circle cx="${x(d)}" cy="${y+((k*37)%41-20)*.8}" r="2.5" fill="var(--blue)" opacity=".4"/>`});
+ s+=`<line x1="${x(b.new_mean)}" x2="${x(b.new_mean)}" y1="${y-22}" y2="${y+22}" stroke="var(--ink)" stroke-width="3" data-tip="${b.room} m room, new sampler average: ${(b.new_mean*100).toFixed(1)}% (standard error ${(b.new_se*100).toFixed(1)}%)"/><rect x="${x(b.old)-6}" y="${y-6}" width="12" height="12" rx="2" fill="var(--orange)" stroke="var(--bg)" stroke-width="2" data-tip="${b.room} m room, old shortcut: ${(b.old*100).toFixed(0)}%, the same every time"/>`});
+ v.innerHTML=s+`<text x="${x(-1)}" y="294">Favours east</text><text x="${x(1)}" y="294" text-anchor="end">Favours north</text>`}
+function pilot(){const v=$('pilot'),W=v.clientWidth||500,L=118,x=p=>L+(p+12)*(W-L-14)/28;let s='';for(const p of[-10,-5,0,5,10,15])s+=`<line x1="${x(p)}" x2="${x(p)}" y1="10" y2="345" stroke="${p?'var(--line)':'var(--ink)'}"/><text x="${x(p)}" y="364" text-anchor="middle">${p>0?'+':''}${p}</text>`;
+ D.pilot.forEach((r,i)=>{const y=36+i*56;s+=`<text x="0" y="${y+5}">${r.room} m, σ = ${r.sigma}</text>`;[['ig_biased','orange',-9],['ig','blue',9]].forEach(([k,c,d])=>{const q=r[k].success;s+=`<g data-tip="${r.room} m, σ = ${r.sigma}, ${k==='ig'?'corrected':'before the fix'}: ${q[0].toFixed(1)} points (95% interval ${q[1].toFixed(1)} to ${q[2].toFixed(1)})"><rect x="${x(q[1])}" y="${y+d-9}" width="${x(q[2])-x(q[1])}" height="18" fill="transparent"/><line x1="${x(q[1])}" x2="${x(q[2])}" y1="${y+d}" y2="${y+d}" stroke="var(--${c})" stroke-width="2"/><circle cx="${x(q[0])}" cy="${y+d}" r="5.5" fill="var(--${c})" stroke="var(--field)" stroke-width="2"/></g>`})});
+ v.innerHTML=s+`<text x="${x(0)-8}" y="388" text-anchor="end">Greedy better</text><text x="${x(0)+8}" y="388">Information gain better</text>`}
+const f=q=>`${q[0]>0?'+':''}${q[0].toFixed(1)} (${q[1].toFixed(1)} to ${q[2].toFixed(1)})`;
+$('pt').innerHTML='<tr><th>Room, noise</th><th>Greedy success</th><th>Information gain</th><th>Better of the two</th><th>Success difference, points</th><th>Actual distance, m</th><th>Penalized distance, m</th></tr>'+D.pilot.map(r=>`<tr><td>${r.room} m, σ = ${r.sigma}</td><td>${r.greedy.toFixed(1)}%</td><td>${r.ig.rate.toFixed(1)}%</td><td>${r.best.toFixed(1)}%</td><td>${f(r.ig.success)}</td><td>${f(r.ig.actual)}</td><td>${f(r.ig.penalized)}</td></tr>`).join('');
+const ro=new ResizeObserver(()=>{line();bias();pilot()});ro.observe($('bias'));ro.observe($('line'));
+}</script></body></html>
