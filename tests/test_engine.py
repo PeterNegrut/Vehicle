@@ -38,7 +38,7 @@ def without_time(episode):
 
 
 def never_declare(monkeypatch):
-    monkeypatch.setattr(engine, "could_declare", lambda *a: False)
+    monkeypatch.setattr(engine, "could_declare", lambda *a, **k: False)
 
 
 def test_script_gives_exactly_the_expected_readings(monkeypatch):
@@ -68,7 +68,7 @@ def test_declaring_on_the_last_reading_counts(monkeypatch):
         calls.append(1)
         return Estimate(world.source, 1.0 if len(calls) == sc.reading_budget else 0.0)
 
-    monkeypatch.setattr(engine, "could_declare", lambda *a: True)
+    monkeypatch.setattr(engine, "could_declare", lambda *a, **k: True)
     monkeypatch.setattr(engine, "best_estimate", rigged)
     e = run_episode(sc, Script([]), 1, cell=0.2)
     assert e.readings == sc.reading_budget and e.outcome == Outcome.SUCCESS
@@ -136,7 +136,7 @@ def test_greedy_escapes_only_when_it_can_move():
         return g.choose(PlannerInput(here, BeliefView(belief), (), 1, 1, valid, lambda: Estimate(here, 0.5)))
     everything, only_stay = np.ones(9, bool), np.arange(9) == STAY
     assert choose(everything).action != STAY
-    assert choose(everything, escape=False).action == STAY
+    assert choose(everything, parked="stay").action == STAY
     assert choose(only_stay).action == STAY
 
 

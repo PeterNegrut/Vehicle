@@ -12,6 +12,7 @@ from multiprocessing import Pool
 import numpy as np
 
 from runner import ROOT, batch, compact, make_planner
+from signal_seeker.planners import InformationGain
 from signal_seeker.engine import run_episode
 from signal_seeker.spec import Scenario
 from signal_seeker.world import World
@@ -29,9 +30,13 @@ def pilot_world(sc, seed):
     return World(source, strength, background, noise, sc.sigma), start
 
 
+def pilot_planner(name, random_axis):
+    return make_planner(name) if name == "greedy" else InformationGain(500, random_axis)
+
+
 def work(job):
     sc, seed, stage = Scenario(room=job["room"], sigma=job["sigma"]), job["seed"], job["stage"]
-    planner = make_planner(job["planner"], 500, stage in "DE")
+    planner = pilot_planner(job["planner"], stage in "DE")
     if stage == "E":
         return compact(run_episode(sc, planner, seed, cell=0.1))
     world, start = pilot_world(sc, seed)

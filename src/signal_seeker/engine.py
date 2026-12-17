@@ -12,7 +12,7 @@ import numpy as np
 from .decision import Estimate, best_estimate, could_declare
 from .estimator import BeliefView, GridBelief
 from .planners import Planner, PlannerInput
-from .spec import ACTIONS, READING_TIME, SPEED, STAY, STEP, SUCCESS_RADIUS, Scenario
+from .spec import ACTIONS, DECLARE_CONFIDENCE, READING_TIME, SPEED, STAY, STEP, SUCCESS_RADIUS, Scenario
 from .world import World, start_position, stream
 
 EDGE = 1e-9  # m, tolerance for walls and the travel budget
@@ -42,6 +42,7 @@ class Episode:
     start: tuple
     actions: list
     observations: list
+    crossings: list  # first time each watched threshold was met, see run_episode
     seconds: dict  # measured compute time, the only part that is not reproducible
 
     def as_dict(self) -> dict:
@@ -59,12 +60,16 @@ def valid_actions(position, travel_left: float, room: float) -> np.ndarray:
 
 def run_episode(scenario: Scenario, planner: Planner, seed: int, *, cell: float | None = None,
                 planner_seed: int | None = None, world: World | None = None, start=None,
-                rngs=None, fractional_area: bool = True, observer=None) -> Episode:
+                rngs=None, fractional_area: bool = True, observer=None,
+                threshold: float = DECLARE_CONFIDENCE, watch: tuple = ()) -> Episode:
     """Run to declaration or until readings run out.
 
     planner_seed repeats the same world and noise with different planner luck.
     world, start and rngs exist for controlled experiments. observer(state, decision)
     is called each step; decision is None at the end.
+
+    watch lists lower thresholds to record on the way to the real one. Planners never see
+    the threshold, so one run at 0.99 shows what every lower threshold would have done.
     """
     cell = cell or scenario.default_cell
     world = world or World.generate(scenario, seed)
@@ -79,6 +84,9 @@ def run_episode(scenario: Scenario, planner: Planner, seed: int, *, cell: float 
     travel, actions, history = 0.0, [], []
     seconds = dict(update=0.0, declare=0.0, plan=0.0)
     limit = scenario.reading_budget
+    waiting, crossings = sorted({*watch, threshold}), []
+    if not 0 < waiting[0] <= waiting[-1] == threshold < 1:
+        raise ValueError("thresholds must lie in (0, 1) and none may exceed the declaring one")
 
     while True:
         reading = world.read(position, len(history))
@@ -98,9 +106,13 @@ def run_episode(scenario: Scenario, planner: Planner, seed: int, *, cell: float 
             return cache[0]
 
         t, before = perf_counter(), seconds["declare"]
-        possible = could_declare(belief, fractional_area)
+        possible = could_declare(belief, fractional_area, waiting[0])
         seconds["declare"] = before + perf_counter() - t
-        declared = possible and get_estimate().ready
+        while possible and waiting and get_estimate().confidence >= waiting[0]:
+            e = get_estimate()
+            crossings.append(dict(threshold=waiting.pop(0), readings=len(history), travel=travel,
+                                  confidence=e.confidence, error=float(np.hypot(*(e.location - world.source)))))
+        declared = not waiting
         finished = declared or len(history) == limit
 
         left = scenario.travel_budget - travel
@@ -139,4 +151,5 @@ def run_episode(scenario: Scenario, planner: Planner, seed: int, *, cell: float 
         travel=travel, readings=len(history),
         simulated_time=travel / SPEED + len(history) * READING_TIME,
         initial_distance=float(np.hypot(*(first - world.source))), initial_snr=world.signal_to_noise(first),
-        start=tuple(map(float, first)), actions=actions, observations=[z for _, z in history], seconds=seconds)
+        start=tuple(map(float, first)), actions=actions, observations=[z for _, z in history],
+        crossings=crossings, seconds=seconds)

@@ -46,10 +46,10 @@ class Estimate:
         return self.confidence >= DECLARE_CONFIDENCE
 
 
-def could_declare(belief, fractional_area: bool = True) -> bool:
+def could_declare(belief, fractional_area: bool = True, threshold: float = DECLARE_CONFIDENCE) -> bool:
     """False when no disk can possibly hold enough belief. Much cheaper than the search."""
     area = disk_kernel(belief.cell, fractional_area=fractional_area).sum()
-    return bool(belief.weight.max() * area >= DECLARE_CONFIDENCE - 1e-9)
+    return bool(belief.weight.max() * area >= threshold - 1e-9)
 
 
 def best_estimate(belief, fractional_area: bool = True, method: str = "fft") -> Estimate:
