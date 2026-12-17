@@ -84,6 +84,7 @@ ul{padding-left:20px;margin:12px 0 0;max-width:70ch}li{margin:8px 0}
 <p>Each row compares a robot that moves to learn the most (information gain) with one that heads for its best guess (greedy).</p>
 <p>In the 30 m room at σ = 2, the buggy version trailed greedy by 3.3 points. The corrected one leads by 4.3. At σ = 4 its lead is 10.8 points.</p>
 <p>Greedy still wins in the 20 m room at σ = 2, and the 10 m room is too close to call on success.</p>
+<p><strong>Later correction (Step 3):</strong> the σ = 2 change was mostly luck. With a further sampler fix and fresh rooms, the two planners are level there.</p>
 <p class="small soft">Success rate difference in percentage points, with 95% intervals. 400 paired episodes per row from throwaway pilot code, so this guides the real benchmark and does not replace it.</p>
 <div class="key"><span><i style="background:var(--blue);border-radius:50%"></i>Corrected</span><span><i style="background:var(--orange);border-radius:50%"></i>Before the fix</span></div>
 </div><div><svg id="pilot" height="400" role="img" aria-label="Success difference between information gain and greedy"></svg></div></div>

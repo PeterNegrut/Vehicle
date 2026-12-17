@@ -6,7 +6,7 @@ C  B + fractional disk
 D  C + random-axis sampler
 E  package-generated worlds and separate random streams
 """
-import json, sys
+import json, os, sys
 from multiprocessing import Pool
 
 import numpy as np
@@ -41,7 +41,7 @@ def work(job):
 
 if __name__ == "__main__":
     n, stages = int(sys.argv[1]), sys.argv[2]
-    with Pool(14) as pool:
+    with Pool(int(os.environ.get("WORKERS", 6))) as pool:
         for stage in stages:
             for room, sigma in CONDITIONS:
                 pilot = {p["planner"]: p for p in json.loads((ROOT / f"results/pilot_room{room:.0f}.json").read_text()) if p["sigma"] == sigma}

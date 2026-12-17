@@ -1,5 +1,6 @@
 """Run batches of episodes in parallel. Finished batches are saved and skipped next time."""
 import gzip, json, os, platform, subprocess, sys
+from dataclasses import replace
 for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 from pathlib import Path
@@ -12,6 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from signal_seeker.engine import run_episode
 from signal_seeker.planners import Greedy, InformationGain
 from signal_seeker.spec import Scenario
+from signal_seeker.world import World
 
 RUNS = ROOT / "results" / "runs"
 
@@ -27,9 +29,13 @@ def make_planner(name, samples=500, random_axis=True):
 
 
 def one(job: dict) -> dict:
-    """Job: room, sigma, planner, seed and optional cell, samples, planner_seed."""
-    e = run_episode(Scenario(room=job["room"], sigma=job["sigma"]), make_planner(job["planner"], job.get("samples", 500)),
-                    job["seed"], cell=job.get("cell"), planner_seed=job.get("planner_seed"))
+    """Job: room, sigma, planner, seed and optional cell, samples, planner_seed, noise_seed."""
+    scenario, world = Scenario(room=job["room"], sigma=job["sigma"]), None
+    if "noise_seed" in job:  # same room and start, fresh sensor noise
+        fresh = World.generate(scenario, job["noise_seed"]).noise
+        world = replace(World.generate(scenario, job["seed"]), noise=fresh)
+    e = run_episode(scenario, make_planner(job["planner"], job.get("samples", 500)),
+                    job["seed"], world=world, cell=job.get("cell"), planner_seed=job.get("planner_seed"))
     return compact(e)
 
 

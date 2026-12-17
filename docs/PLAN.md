@@ -4,8 +4,10 @@
 |---|---|---|
 | 1 | Specification | Done |
 | 2 | Estimator, declaration rule, sampler, validation | Done |
-| 3 | End-to-end loop: simulation engine, greedy, information gain, replay page | Next |
-| 4 | Other planners: lawnmower, gradient ascent, naive greedy, ε-greedy, Thompson, gain per cost, hybrid | |
+| 3 | End-to-end loop: simulation engine, greedy, information gain, replay page | Done |
+| 4a | Information gain over distant targets, to fix stalling | Next |
+| 4b | Hybrid that switches mid-search, kept only if it beats 4a | |
+| 4c | Controls: naive greedy, nearest non-stationary greedy, lawnmower, Thompson | |
 | 5 | Main benchmark | |
 | 6 | Wrong assumptions: softening constant, noise level, drift, outliers | |
 | 7 | Demo and write-up. **The project is complete here** | |
@@ -27,17 +29,35 @@ Moving sources, uncertain robot position and multiple sources are separate proje
 
 ## Findings so far
 
-Pilot numbers are 400 paired episodes per condition from `experiments/pilot/`.
+Step 3 numbers: 400 paired episodes per condition on development seeds, not corrected
+for multiple comparisons. Summary in `results/step3_summary.json`.
 
-- **The pilot's sampler was biased.** Evenly spaced samples lined up with grid columns.
-  Fixing it moved information gain from 3.3 points behind greedy to 4.3 points ahead
-  in the 30 m room at σ = 2.
-- **Information gain led on success in both 30 m conditions** (+4.3 points at σ = 2,
-  +10.8 at σ = 4). Greedy led at 20 m, σ = 2 (3.5 points). Other conditions were
-  inconclusive on success.
-- **20 cm cells are overconfident**, partly from cell size and partly from counting
-  whole cells in the success disk.
-- **500 samples lose 0.4% of available information** pooled over 270 states. The worst
-  1% of decisions lose 16% or more, mostly where there is little to gain.
-- **At 30 m the belief update and declaration check cost 5.8 ms per step**, against
-  1.1 ms for scoring moves. Optimize those next.
+- **Information gain clearly wins when the signal is weak**: +18 points of success at
+  20 m, σ = 8, +14 at 30 m, σ = 4, and +18 at 30 m, σ = 8. Greedy clearly wins at
+  30 m, σ = 1 (6 points) and leans ahead at σ = 0.5 in every room.
+- **The gap is timeouts, not wrong declarations.** Both planners' confidence is
+  calibrated on their own routes, in all room sizes.
+- **Grid size and sample count do not drive the results.** Pooled over seven conditions,
+  half-size cells and 2,000 samples each moved success by about 1 point or less.
+- **Information gain stalls.** 14 of its 34 timeouts at 30 m, σ = 4 left travel unused.
+- **Picking a whole strategy per room gains nothing.** With 12 fresh-noise repeats in each
+  of 60 rooms at 30 m, σ = 4, choosing per room on half the repeats and scoring on the
+  other half gives 82.5%, against 81.9% for always using information gain. A hybrid has to
+  earn its place by switching mid-search.
+- **Greedy suffers most from distance.** At 30 m, σ = 4 it succeeds 88% of the time from
+  the nearest third of starts and 62% from the farthest. Information gain: 85% and 77%.
+- **The engine reproduces the pilot** on all 4,800 episodes when given its worlds and
+  random draws (`experiments/migration.py`).
+
+### Corrections
+
+- The "better of two" figures from Step 2 (96 to 100%) were mostly hindsight about sensor
+  noise, not room for a hybrid. A first repeat study (`luck`) held the noise fixed and gave
+  a misleading 94%, because greedy is nearly deterministic once the noise is fixed. The
+  `noise` study replaced it.
+- Step 2 reported that fixing the sampler turned 30 m, σ = 2 into a 4.3 point win for
+  information gain. That was mostly luck. With the random-axis sampler it is 0.8 points,
+  and in fresh worlds 0.5 to 1.3 points, all inconclusive.
+- The first stratified sampler was unbiased on average but chose horizontal moves about
+  50% more often than vertical ones in a symmetric position. Walking the grid by rows or
+  columns at random fixes it.

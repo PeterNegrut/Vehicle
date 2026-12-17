@@ -26,7 +26,7 @@ deliberate mismatch (0.38% of draws). Estimator validation sets
 
 10 cm cells for σ ≥ 1 and 5 cm cells for σ = 0.5. In a 10 m room, 10 cm cells were
 wrong in 10.2% of declarations at σ = 0.5 while claiming 5.2%. At σ ≥ 1 the error
-rate matched the claim. Recheck in 20 and 30 m rooms before the main benchmark.
+rate matched the claim. Step 3 rechecked this on planner-chosen routes in all room sizes.
 
 ## Actions and budget
 
@@ -35,7 +35,10 @@ rate matched the claim. Recheck in 20 and 30 m rooms before the main benchmark.
 - One reading at the start, then one after every action. The first one counts.
 - Budget: 4 m of travel and 10 readings per metre of room width.
 - When travel runs out, staying is still allowed while readings remain.
-- Simulated time is logged so stationary readings are not free.
+- Simulated time is logged so stationary readings are not free: travel / 0.5 m/s plus
+  1 s per reading. Both values are placeholders, so it stays a secondary metric.
+- Order of each step: read, update, check declaration, check readings left, choose, move.
+  Nothing happens after the last reading, and declaring on it counts.
 
 Room size changes many things at once: start distance, signal strength, area and
 budget. So we also log initial distance and initial signal-to-noise for every
@@ -70,6 +73,8 @@ successful episodes alone.
   of the final run *before* it starts. No adding episodes until a result appears.
 - A difference matters if it is at least **2 points of success** or **5% of the
   travel budget** in penalized distance.
+- Success decides first. Penalized distance decides only if success is practically
+  equivalent, then compute cost. Intervals must clear the margin, not just zero.
 - Each map cell is: greedy wins, information gain wins, hybrid wins, practically
   equivalent (interval inside the margin) or not enough evidence.
 

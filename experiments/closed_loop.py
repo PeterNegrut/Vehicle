@@ -3,9 +3,11 @@
 map    both planners in all 15 room and noise conditions, default settings
 fine   same seeds, cells half the size
 s2000  same seeds, 2,000 samples instead of 500
-luck   60 worlds, 12 repeats each with the world and sensor noise fixed
+luck   60 worlds, 12 repeats each with the world and sensor noise fixed. Greedy is nearly
+       deterministic here, so this cannot tell a bad room from bad noise
+noise  60 worlds, 12 repeats each with fresh sensor noise and planner luck
 """
-import sys
+import os, sys
 from multiprocessing import Pool
 
 import numpy as np
@@ -26,9 +28,9 @@ def report(name, eps):
 
 if __name__ == "__main__":
     study, n = sys.argv[1], int(sys.argv[2])
-    with Pool(14) as pool:
+    with Pool(int(os.environ.get("WORKERS", 6))) as pool:
         conditions = [(r, s) for r in ROOMS for s in SIGMAS] if study == "map" else CHECKS
-        if study == "luck":
+        if study in ("luck", "noise"):
             conditions = [(20.0, 2.0), (30.0, 4.0)]
         for room, sigma in conditions:
             for planner in ("greedy", "info_gain"):
@@ -41,6 +43,9 @@ if __name__ == "__main__":
                     base["samples"] = 2000
                 if study == "luck":
                     jobs = [dict(base, seed=FIRST_SEED + k, planner_seed=10_000_000 + 1000 * k + j) for k in range(60) for j in range(12)]
+                elif study == "noise":
+                    repeat = lambda k, j: 20_000_000 + 1000 * k + j
+                    jobs = [dict(base, seed=FIRST_SEED + k, planner_seed=repeat(k, j), noise_seed=repeat(k, j)) for k in range(60) for j in range(12)]
                 else:
                     jobs = [dict(base, seed=FIRST_SEED + k) for k in range(n)]
                 name = f"{study}_{planner}_{room:.0f}m_s{sigma:g}"
