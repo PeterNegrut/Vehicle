@@ -52,18 +52,33 @@ def fingerprint(jobs: list, work) -> str:
         h.update((ROOT / "src/signal_seeker" / f"{name}.py").read_text(encoding="utf-8").encode())
     for name in sorted({j["planner"] for j in jobs}):
         h.update(planner_source(name).encode())
-    h.update((inspect.getsource(work) + inspect.getsource(compact) + np.__version__ + scipy.__version__).encode())
+    h.update((inspect.getsource(work) + inspect.getsource(planner_for) + inspect.getsource(compact) + np.__version__ + scipy.__version__).encode())
     return h.hexdigest()[:16]
 
 
+JOB_KEYS = {"room", "sigma", "planner", "seed", "cell", "samples", "planner_seed", "noise_seed", "threshold", "watch"}
+
+
+def planner_for(job: dict):
+    """The planner a job names. `samples` changes its information-gain part and is refused if it has none."""
+    if unknown := set(job) - JOB_KEYS:
+        raise ValueError(f"unknown job settings {sorted(unknown)}")
+    planner = make_planner(job["planner"])
+    if "samples" in job:
+        part = next((p for p in (planner, getattr(planner, "explorer", None)) if isinstance(p, InformationGain)), None)
+        if part is None:
+            raise ValueError(f"{job['planner']} does not sample information gain, so `samples` means nothing for it")
+        part.samples = job["samples"]
+    return planner
+
+
 def one(job: dict) -> dict:
-    """Job: room, sigma, planner, seed and optional cell, samples, planner_seed, noise_seed, threshold, watch."""
+    """Run one job: room, sigma, planner, seed, and optionally the rest of JOB_KEYS."""
     scenario, world = Scenario(room=job["room"], sigma=job["sigma"]), None
     if "noise_seed" in job:  # same room and start, fresh sensor noise
         fresh = World.generate(scenario, job["noise_seed"]).noise
         world = replace(World.generate(scenario, job["seed"]), noise=fresh)
-    planner = InformationGain(job["samples"]) if "samples" in job else make_planner(job["planner"])
-    return compact(run_episode(scenario, planner, job["seed"], world=world, cell=job.get("cell"), planner_seed=job.get("planner_seed"),
+    return compact(run_episode(scenario, planner_for(job), job["seed"], world=world, cell=job.get("cell"), planner_seed=job.get("planner_seed"),
                                threshold=job.get("threshold", DECLARE_CONFIDENCE), watch=tuple(job.get("watch", ()))))
 
 
@@ -102,8 +117,8 @@ def batch(pool, name: str, jobs: list, work=one, root: Path = RUNS) -> list:
             done = dict(jobs=jobs[i : i + CHUNK], episodes=list(pool.imap(work, jobs[i : i + CHUNK], chunksize=1)))
             write(part, done)
         episodes += done["episodes"]
-    if [e["seed"] for e in episodes] != [j["seed"] for j in jobs]:
-        raise RuntimeError(f"{name}: saved episodes do not match the requested seeds")
+    if [(e["seed"], e["planner"]) for e in episodes] != [(j["seed"], j["planner"]) for j in jobs]:
+        raise RuntimeError(f"{name}: saved episodes do not match the requested seeds and planners")
     write(path, dict(versions=versions(), fingerprint=mark, jobs=jobs, episodes=episodes))
     for part in parts.glob("*"):
         part.unlink()

@@ -101,25 +101,46 @@ class InformationGain:
 
     stay_limit caps consecutive voluntary stays: 0 never waits, None never forces a move.
     With corner_escape, hitting the cap in a corner instead commits to four diagonal moves
-    into the room.
+    into the room. With approach_below, hitting the cap while the belief's spread (metres,
+    see decision.spread) is under that value instead approaches the estimate like greedy,
+    until the spread is no longer under it. Spread is never computed before a cap is hit.
     """
 
     name = "info_gain"
     CORNER = STEP  # m from both walls
 
     def __init__(self, samples: int | None = 500, random_axis: bool = True,
-                 stay_limit: int | None = None, corner_escape: bool = False):
-        if corner_escape and stay_limit is None:
-            raise ValueError("corner_escape needs a stay_limit")
+                 stay_limit: int | None = None, corner_escape: bool = False,
+                 approach_below: float | None = None):
+        if (corner_escape or approach_below is not None) and stay_limit is None:
+            raise ValueError("corner_escape and approach_below need a stay_limit")
         self.samples, self.random_axis = samples, random_axis
         self.stay_limit, self.corner_escape = stay_limit, corner_escape
+        self.approach_below, self.greedy = approach_below, Greedy()
 
     def reset(self, planner_rng, sampler_rng):
-        self.rng, self.sampler, self.stays, self.queue = planner_rng, sampler_rng, 0, []
+        self.rng, self.sampler = planner_rng, sampler_rng
+        self.greedy.reset(planner_rng, sampler_rng)
+        self.approaching = False
+        self.interrupt()
+
+    def interrupt(self):
+        """Another rule is moving the robot: forget waits and any unfinished escape."""
+        self.stays, self.queue = 0, []
+
+    def _approach(self, state) -> Decision | None:
+        """A greedy move if the belief is concentrated enough, else None."""
+        self.approaching = spread(state.belief, state.estimate.location) < self.approach_below
+        if not self.approaching:
+            return None
+        self.interrupt()
+        return self.greedy.choose(state)
 
     def choose(self, state):
         if not len(state.moves):
             return Decision(STAY, None, "no travel left")
+        if self.approaching and (d := self._approach(state)):
+            return d
         if self.queue:
             a = self.queue.pop()
             if state.valid[a]:
@@ -134,6 +155,8 @@ class InformationGain:
         scores = ActionScores(gains, "expected information gain", "nats", True)
         action, reason = best_action(scores, self.rng), "explore"
         if action == STAY and self.stay_limit is not None and self.stays >= self.stay_limit:
+            if self.approach_below is not None and (d := self._approach(state)):
+                return d
             room, p = state.belief.room, state.position
             if self.corner_escape and (np.minimum(p, room - p) <= self.CORNER + 1e-9).all():
                 inward = np.where(p < room / 2, 1, -1)
@@ -233,7 +256,8 @@ class ExploreThenApproach:
     """Explore one way until the belief is concentrated, then approach like greedy.
 
     Goes back to exploring if the belief spreads out again. The gap between the two
-    thresholds (metres of spread, see decision.spread) prevents flickering.
+    thresholds (metres of spread, see decision.spread) prevents flickering. Approaching
+    interrupts the explorer, so it never resumes an old escape or an old count of waits.
     """
 
     def __init__(self, explorer, approach_below: float = 1.5, explore_above: float = 2.5):
@@ -251,7 +275,11 @@ class ExploreThenApproach:
     def choose(self, state):
         s = spread(state.belief, state.estimate.location)
         self.approaching = s < (self.high if self.approaching else self.low)
-        return (self.greedy if self.approaching else self.explorer).choose(state)
+        if not self.approaching:
+            return self.explorer.choose(state)
+        if hasattr(self.explorer, "interrupt"):
+            self.explorer.interrupt()
+        return self.greedy.choose(state)
 
 
 # Every name an experiment may use. Same name, same behaviour: give variants new names.
@@ -279,6 +307,8 @@ REGISTRY: dict[str, Callable[[], Planner]] = {
     "wander": Wander,
     "wander_approach": lambda: ExploreThenApproach(Wander()),
     "info_gain_approach": lambda: ExploreThenApproach(InformationGain()),
+    "info_gain_corner_approach": lambda: ExploreThenApproach(InformationGain(stay_limit=4, corner_escape=True)),
+    "info_gain_recover": lambda: InformationGain(stay_limit=4, corner_escape=True, approach_below=2.5),
 }
 
 

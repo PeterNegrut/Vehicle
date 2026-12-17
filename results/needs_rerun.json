@@ -1,0 +1,70 @@
+[
+ {
+  "file": "runs/fine_info_gain_30m_s8.json.gz",
+  "commit": "0d9bcf4"
+ },
+ {
+  "file": "runs/noise_greedy_20m_s2.json.gz",
+  "commit": "0d9bcf4"
+ },
+ {
+  "file": "runs/noise_greedy_30m_s4.json.gz",
+  "commit": "0d9bcf4"
+ },
+ {
+  "file": "runs/noise_info_gain_20m_s2.json.gz",
+  "commit": "0d9bcf4"
+ },
+ {
+  "file": "runs/noise_info_gain_30m_s4.json.gz",
+  "commit": "0d9bcf4"
+ },
+ {
+  "file": "step4/tune_sweep_10_approach_10m_s2.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_sweep_10_approach_20m_s4.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_sweep_10_approach_30m_s4.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_sweep_15_approach_10m_s2.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_sweep_15_approach_20m_s4.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_sweep_15_approach_30m_s4.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_thompson_arrive_10m_s2.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_thompson_arrive_20m_s4.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_thompson_arrive_30m_s4.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_thompson_hold40_10m_s2.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_thompson_hold40_20m_s4.json.gz",
+  "commit": "fb221b9"
+ },
+ {
+  "file": "step4/tune_thompson_hold40_30m_s4.json.gz",
+  "commit": "fb221b9"
+ }
+]
