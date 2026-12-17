@@ -14,7 +14,8 @@ from runner import ROOT, batch, one
 RUNS = ROOT / "results" / "step4"
 SEVEN = [(10.0, 0.5), (20.0, 1.0), (30.0, 1.0), (20.0, 4.0), (30.0, 4.0), (20.0, 8.0), (30.0, 8.0)]
 TUNE = ["thompson", "thompson_hold5", "thompson_hold20", "sweep_2.5", "sweep_5", "sweep_7.5",
-        "sweep_2.5_approach", "sweep_5_approach", "sweep_7.5_approach"]
+        "sweep_2.5_approach", "sweep_5_approach", "sweep_7.5_approach",
+        "thompson_hold40", "thompson_arrive", "sweep_10_approach", "sweep_15_approach"]
 CONTROLS = ["greedy", "greedy_parks", "greedy_nearest", "info_gain", "info_gain_no_stay", "info_gain_wait4", "info_gain_corner",
             "wander", "wander_approach", "info_gain_approach"]
 LEVELS = [0.85, 0.9, 0.95, 0.975]
